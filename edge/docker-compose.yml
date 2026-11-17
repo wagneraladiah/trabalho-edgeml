@@ -1,5 +1,5 @@
 # Perfis de borda simulada. Rodar a partir da raiz do repo:
-#   docker compose -f edge/docker-compose.yml run --rm pi_like_1c --model models/x.onnx
+#   docker compose -f edge/docker-compose.yml run --rm edge_1c --model models/x.onnx
 x-edge: &edge
   build: {context: .., dockerfile: edge/Dockerfile}
   volumes:
@@ -8,15 +8,11 @@ x-edge: &edge
   network_mode: none          # borda roda offline
 
 services:
-  pi_like_1c:
+  edge_1c:
     <<: *edge
     cpus: 1
     mem_limit: 512m
-  pi_like_2c:
-    <<: *edge
-    cpus: 2
-    mem_limit: 1g
-  pi_like_4c:
+  edge_4c:                    # próximo de um Raspberry Pi 4
     <<: *edge
     cpus: 4
     mem_limit: 1g

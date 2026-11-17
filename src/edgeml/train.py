@@ -1,4 +1,4 @@
-"""Fine-tuning (transfer learning) dos modelos baseline e de borda."""
+"""Fine-tuning (transfer learning) da MobileNetV3-Small. Rodar no Google Colab."""
 
 
 def build_model(name: str, num_classes: int):
