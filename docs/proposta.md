@@ -2,7 +2,7 @@
 
 **Título:** Diagnóstico de doenças em folhas na borda: otimização de CNNs e comparação com inferência em nuvem
 
-**Aluno:** Wagner Aladiah Pacheco de Almeida · **Matrícula:** _[matrícula]_ · **Data:** 20/11/2026
+**Aluno:** Wagner Aladiah Pacheco de Almeida · **Matrícula:** 2025109248 · **Data:** 20/11/2026
 
 ## 1. Problema e motivação
 
