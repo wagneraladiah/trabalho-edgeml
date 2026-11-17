@@ -69,11 +69,13 @@ Para cada combinação de modelo × técnica × ambiente, rodo 20 inferências d
 
 | Período | Atividade |
 |---|---|
-| 20/11 – 26/11 | Preparação do dataset, treino dos modelos base, exportação ONNX |
-| 27/11 – 03/12 | Quantização, poda e destilação; avaliação de acurácia |
-| 04/12 – 10/12 | Benchmarks nos perfis de borda |
-| 11/12 – 17/12 | Publicação da API na nuvem e medições fim a fim |
-| 18/12 – _[entrega]_ | Análise, gráficos, relatório final e apresentação |
+| 20/11 – 25/11 | Preparação do dataset, treino dos modelos base, exportação ONNX |
+| 26/11 – 30/11 | Quantização, poda e destilação; avaliação de acurácia |
+| 01/12 – 04/12 | Benchmarks nos perfis de borda; publicação da API na nuvem e medições fim a fim |
+| 05/12 – 08/12 | Análise, gráficos, relatório e slides |
+| 09/12 | Apresentação final |
+
+O prazo é curto, então defini uma ordem de prioridade. O núcleo do projeto é ONNX FP32, quantização INT8 e a comparação borda × nuvem. Poda e destilação vêm em seguida. QAT e a avaliação no PlantDoc ficam para o caso de sobrar tempo.
 
 ## 10. Riscos e mitigação
 
@@ -83,6 +85,7 @@ Para cada combinação de modelo × técnica × ambiente, rodo 20 inferências d
 | Treino lento sem GPU | Usar Google Colab para treinar; reduzir épocas ou usar subconjunto do dataset |
 | Custo na nuvem | Usar camada gratuita e escala a zero; limitar o número de requisições |
 | Quantização estática derrubar a acurácia | Ajustar a calibração ou aplicar QAT |
+| Prazo curto (cerca de 3 semanas) | Seguir a ordem de prioridade do cronograma; cortar primeiro QAT e PlantDoc |
 
 ## Referências
 

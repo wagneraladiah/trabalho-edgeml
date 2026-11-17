@@ -39,4 +39,4 @@ docker run -p 8080:8080 edgeml-cloud
 - [ ] Otimizações
 - [ ] Benchmarks de borda
 - [ ] Deploy em nuvem + medições
-- [ ] Relatório final
+- [ ] Relatório final e slides (apresentação 09/12)
