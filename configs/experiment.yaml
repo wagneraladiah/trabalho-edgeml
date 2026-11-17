@@ -1,0 +1,33 @@
+seed: 42
+
+dataset:
+  name: plantvillage
+  root: data/plantvillage
+  split: {train: 0.70, val: 0.15, test: 0.15}
+  image_size: 224
+
+models:
+  baseline: resnet50          # referência "nuvem"
+  edge: [mobilenet_v3_small, efficientnet_b0]
+
+training:
+  epochs: 10
+  batch_size: 64
+  lr: 1.0e-3
+
+optimizations:
+  - fp32_onnx                 # só conversão
+  - ptq_dynamic_int8
+  - ptq_static_int8
+  - pruning_30
+  - distillation              # resnet50 -> mobilenet_v3_small
+
+benchmark:
+  warmup: 20
+  runs: 200
+  batch_sizes: [1, 8]
+
+edge_profiles:                # limites aplicados via Docker
+  pi_like_1c: {cpus: 1, memory: 512m}
+  pi_like_2c: {cpus: 2, memory: 1g}
+  pi_like_4c: {cpus: 4, memory: 1g}
