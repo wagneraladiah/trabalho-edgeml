@@ -5,6 +5,7 @@ dataset:
   root: data/plantvillage
   split: {train: 0.70, val: 0.15, test: 0.15}
   image_size: 224
+  fraction: 1.0        # < 1.0 usa subconjunto estratificado (testes rápidos)
 
 model: mobilenet_v3_small
 
@@ -12,6 +13,7 @@ training:              # roda no Google Colab
   epochs: 5
   batch_size: 64
   lr: 1.0e-3
+  weight_decay: 1.0e-4
 
 variants:
   - fp32               # só conversão ONNX; também servida na nuvem

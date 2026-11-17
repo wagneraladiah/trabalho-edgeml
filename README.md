@@ -17,6 +17,23 @@ uv sync --extra cloud
 uv run pytest
 ```
 
+## Dados e treino
+
+```bash
+uv run python -m edgeml.data all      # baixa (~870 MB do Mendeley Data), extrai e gera data/plantvillage/splits.csv
+uv run python -m edgeml.train         # treina a MobileNetV3-Small com configs/experiment.yaml
+
+# smoke test em CPU (~1,5 min)
+uv run python -m edgeml.train --fraction 0.03 --epochs 2 --device cpu
+```
+
+O split (70/15/15, estratificado, seed 42) fica em `data/plantvillage/splits.csv` e é o mesmo
+para treino, calibração, avaliação e benchmarks. O treino salva `models/mobilenet_v3_small.pt`,
+`results/train_history_*.csv` e `results/test_metrics_*_torch.json`.
+
+**Colab:** clone o repo, rode `pip install -e .` e os mesmos dois comandos acima; o treino usa a GPU
+automaticamente. Depois baixe `models/mobilenet_v3_small.pt` e os arquivos de `results/` para o repo local.
+
 ## Borda simulada
 
 ```bash
@@ -35,7 +52,8 @@ docker run -p 8080:8080 edgeml-cloud
 ## Status
 
 - [x] Proposta (entrega 20/11)
-- [ ] Dataset + modelos base
+- [x] Dataset (download, split) e script de treino
+- [ ] Treino completo da MobileNetV3-Small
 - [ ] Quantização (INT8 dinâmica e estática)
 - [ ] Benchmarks de borda
 - [ ] Deploy em nuvem + medições
