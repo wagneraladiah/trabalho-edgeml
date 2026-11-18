@@ -1,0 +1,7 @@
+{
+  "loss": 0.11895593741061264,
+  "accuracy": 0.9954578934446354,
+  "f1_macro": 0.9928051722922294,
+  "n": 8146,
+  "checkpoint": "models/mobilenet_v3_small.pt"
+}
