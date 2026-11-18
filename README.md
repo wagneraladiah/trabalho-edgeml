@@ -31,6 +31,15 @@ O split (70/15/15, estratificado, seed 42) fica em `data/plantvillage/splits.csv
 para treino, calibração, avaliação e benchmarks. O treino salva `models/mobilenet_v3_small.pt`,
 `results/train_history_*.csv` e `results/test_metrics_*_torch.json`.
 
+Exportação e quantização:
+
+```bash
+uv run python -m edgeml.export                 # models/mobilenet_v3_small_fp32.onnx (+ classes nos metadados)
+uv run python -m edgeml.optimize.quantize      # *_int8_dynamic.onnx e *_int8_static.onnx
+# camadas sensíveis em FP32 (precisão mista) e outro método de calibração:
+uv run python -m edgeml.optimize.quantize --method static --calib-method percentile --exclude "features\.0\."
+```
+
 **Colab:** clone o repo, rode `pip install -e .` e os mesmos dois comandos acima; o treino usa a GPU
 automaticamente. Depois baixe `models/mobilenet_v3_small.pt` e os arquivos de `results/` para o repo local.
 
