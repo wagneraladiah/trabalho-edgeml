@@ -43,13 +43,26 @@ uv run python -m edgeml.optimize.quantize --method static --calib-method percent
 **Colab:** clone o repo, rode `pip install -e .` e os mesmos dois comandos acima; o treino usa a GPU
 automaticamente. Depois baixe `models/mobilenet_v2.pt` e os arquivos de `results/` para o repo local.
 
-## Borda simulada
+## Benchmark e borda simulada
 
 ```bash
-docker compose -f edge/docker-compose.yml run --rm edge_1c --model models/<modelo>.onnx
+# no host (rótulo "host"; threads = núcleos disponíveis, ou --threads N)
+uv run python -m edgeml.benchmark --model models/mobilenet_v2_fp32.onnx models/mobilenet_v2_int8_static.onnx
+
+# nos perfis de borda (1 vCPU/512 MB e 4 vCPUs/1 GB, sem rede)
+docker compose -f edge/docker-compose.yml build
+docker compose -f edge/docker-compose.yml run --rm edge_1c --model models/mobilenet_v2_fp32.onnx models/mobilenet_v2_int8_static.onnx
+docker compose -f edge/docker-compose.yml run --rm edge_4c --model models/mobilenet_v2_fp32.onnx models/mobilenet_v2_int8_static.onnx
 ```
 
-Perfis em `edge/docker-compose.yml` e `configs/experiment.yaml` (1 vCPU/512 MB e 4 vCPUs/1 GB, sem rede).
+Cada modelo roda num subprocesso próprio (pico de memória isolado), com 20 repetições de
+aquecimento e 200 medidas por imagem (batch 1, imagens de teste diferentes a cada repetição).
+Mede pré-processamento, inferência e total, além do pico de RSS. O resumo vai para
+`results/benchmark.csv`, que acumula uma linha por (modelo, perfil); as latências de cada repetição vão para
+`results/raw/` (fora do git). Dentro do container, as threads do ONNX Runtime seguem a cota de CPU do
+cgroup, e não os núcleos do host.
+
+Não rode benchmarks com treino ou outra carga pesada em paralelo: a latência fica distorcida.
 
 ## Nuvem
 
@@ -64,6 +77,7 @@ docker run -p 8080:8080 edgeml-cloud
 - [x] Dataset (download, split) e script de treino
 - [ ] Treino completo da MobileNetV2
 - [ ] Quantização (INT8 dinâmica e estática)
-- [ ] Benchmarks de borda
+- [x] Script de benchmark (host e containers de borda)
+- [ ] Benchmarks de borda com o modelo final
 - [ ] Deploy em nuvem + medições
 - [ ] Relatório final e slides (apresentação 09/12)

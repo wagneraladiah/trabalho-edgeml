@@ -24,12 +24,12 @@ from collections import Counter
 from pathlib import Path
 
 import torch
-import yaml
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms as T
 
 from edgeml.preprocess import IMAGE_SIZE, MEAN, RESIZE_SIZE, STD
+from edgeml.splits import SPLITS_FILE, class_names, load_config, read_splits, subsample  # noqa: F401 (reexporta)
 
 URL = (
     "https://data.mendeley.com/public-files/datasets/tywbtsjrjv/files/"
@@ -38,12 +38,6 @@ URL = (
 ZIP_NAME = "plantvillage.zip"
 EXCLUDED_CLASSES = {"Background_without_leaves"}
 IMG_EXTS = {".jpg", ".jpeg", ".png", ".bmp"}
-SPLITS_FILE = "splits.csv"
-
-
-def load_config(path: str = "configs/experiment.yaml") -> dict:
-    with open(path, encoding="utf-8") as f:
-        return yaml.safe_load(f)
 
 
 # --------------------------------------------------------------------------- #
@@ -136,35 +130,6 @@ def make_splits(root: str | Path, split: dict, seed: int = 42) -> Path:
             for p, y in zip(ps, ys):
                 w.writerow([str((image_root / p).relative_to(root)), y, name])
     print(f"{out}: {len(p_train)} treino, {len(p_val)} val, {len(p_test)} teste, {len(set(labels))} classes")
-    return out
-
-
-def read_splits(root: str | Path) -> list[dict]:
-    path = Path(root) / SPLITS_FILE
-    if not path.exists():
-        raise FileNotFoundError(f"{path} não existe; rode `python -m edgeml.data split`")
-    with open(path, encoding="utf-8") as f:
-        return list(csv.DictReader(f))
-
-
-def class_names(rows: list[dict]) -> list[str]:
-    return sorted({r["label"] for r in rows})
-
-
-def subsample(rows: list[dict], fraction: float, seed: int = 42) -> list[dict]:
-    """Amostra estratificada por classe (para testes rápidos ou treino reduzido)."""
-    if fraction >= 1.0:
-        return rows
-    import random
-
-    rng = random.Random(seed)
-    by_class: dict[str, list[dict]] = {}
-    for r in rows:
-        by_class.setdefault(r["label"], []).append(r)
-    out = []
-    for items in by_class.values():
-        k = max(1, round(len(items) * fraction))
-        out.extend(rng.sample(items, k))
     return out
 
 

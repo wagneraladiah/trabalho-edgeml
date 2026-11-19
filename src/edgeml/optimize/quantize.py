@@ -34,7 +34,7 @@ from onnxruntime.quantization import (
 )
 from onnxruntime.quantization.shape_inference import quant_pre_process
 
-from edgeml.data import load_config, read_splits, subsample
+from edgeml.splits import load_config, read_splits, subsample
 from edgeml.export import INPUT_NAME, write_metadata
 from edgeml.preprocess import preprocess_path
 

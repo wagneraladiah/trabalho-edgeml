@@ -1,9 +1,15 @@
 # Perfis de borda simulada. Rodar a partir da raiz do repo:
-#   docker compose -f edge/docker-compose.yml run --rm edge_1c --model models/x.onnx
+#   docker compose -f edge/docker-compose.yml build
+#   docker compose -f edge/docker-compose.yml run --rm edge_1c --model models/mobilenet_v2_fp32.onnx models/mobilenet_v2_int8_static.onnx
+# Resultados em results/benchmark.csv (coluna profile = nome do serviço).
 x-edge: &edge
   build: {context: .., dockerfile: edge/Dockerfile}
+  image: edgeml-edge
+  user: "${UID:-1000}:${GID:-1000}"   # arquivos em results/ com o dono do host
   volumes:
     - ../models:/app/models:ro
+    - ../data:/app/data:ro
+    - ../configs:/app/configs:ro
     - ../results:/app/results
   network_mode: none          # borda roda offline
 
@@ -12,7 +18,9 @@ services:
     <<: *edge
     cpus: 1
     mem_limit: 512m
+    environment: {EDGE_PROFILE: edge_1c, HOME: /tmp}
   edge_4c:                    # próximo de um Raspberry Pi 4
     <<: *edge
     cpus: 4
     mem_limit: 1g
+    environment: {EDGE_PROFILE: edge_4c, HOME: /tmp}
