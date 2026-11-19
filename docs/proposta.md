@@ -16,8 +16,8 @@ Este projeto treina um classificador de doenças em folhas, aplica quantização
 
 **Específicos:**
 
-1. Treinar uma MobileNetV3-Small com transfer learning no PlantVillage.
-2. Gerar três variantes do modelo (FP32, INT8 dinâmica e INT8 estática) e medir acurácia, tamanho e latência de cada uma.
+1. Treinar uma MobileNetV2 com transfer learning no PlantVillage.
+2. Gerar três variantes do modelo (FP32, INT8 estática e INT8 com precisão mista) e medir acurácia, tamanho e latência de cada uma.
 3. Executar as variantes em um ambiente de borda com CPU e memória limitadas.
 4. Publicar o modelo como API em um serviço de nuvem e medir a latência fim a fim, incluindo a rede.
 5. Comparar borda e nuvem em desempenho, custo, privacidade e operação.
@@ -30,19 +30,25 @@ As fotos do PlantVillage têm fundo controlado, e um modelo treinado nelas tende
 
 ## 4. Modelo e técnicas de otimização
 
-Escolhi a **MobileNetV3-Small** (Howard et al., 2019) porque ela foi projetada para dispositivos móveis e treina rápido com transfer learning. Treino o modelo uma vez no PyTorch, exporto para ONNX e rodo tudo no ONNX Runtime. Borda e nuvem usam o mesmo runtime, então a comparação isola o efeito do ambiente.
+Uso a **MobileNetV2** (Sandler et al., 2018), uma CNN projetada para dispositivos móveis. Treino o modelo uma vez no PyTorch, exporto para ONNX e rodo tudo no ONNX Runtime. Borda e nuvem usam o mesmo runtime, então a comparação isola o efeito do ambiente.
 
 | Variante | Ferramenta | Efeito esperado |
 |---|---|---|
 | ONNX FP32 | `torch.onnx` | Referência; também é a versão servida na nuvem |
-| INT8 dinâmica | ONNX Runtime (`quantize_dynamic`) | Modelo ~4× menor, sem dados de calibração |
-| INT8 estática | ONNX Runtime (`quantize_static`), calibrado com ~500 imagens | Menor latência que a dinâmica; perda de acurácia de até 1 a 2 p.p. |
+| INT8 estática | ONNX Runtime (`quantize_static`), pesos por canal, calibração por percentil | Modelo ~3,4× menor; maior risco de perda de acurácia |
+| INT8 com precisão mista | Mesma quantização, com as camadas mais sensíveis mantidas em FP32 | Recupera parte da acurácia, com arquivo um pouco maior |
 
-**Fora do escopo:** poda, destilação e quantização durante o treino. Ficam como trabalhos futuros no relatório.
+Escolho as camadas mantidas em FP32 medindo a relação sinal-ruído (SQNR) de cada tensor entre o modelo FP32 e o quantizado, com a ferramenta de depuração do ONNX Runtime.
+
+**Resultados preliminares que motivaram a escolha.** Comecei com a MobileNetV3-Small, que chegou a 99,55% de acurácia no teste (5 épocas, treino em CPU). Na quantização INT8 estática, porém, ela despencou para 3 a 20%, conforme o método de calibração. A MobileNetV3 original do ImageNet, sem o meu treino, também falhou (0% de concordância entre INT8 e FP32). A análise por camada apontou a primeira convolução: um quarto dos canais fica abaixo de um único degrau da escala INT8, e o erro se acumula pela rede. A literatura descreve esse problema em MobileNets (Krishnamoorthi, 2018; Nagel et al., 2019). Num piloto com 10% dos dados e 1 época, a MobileNetV2 passou de 87% (FP32) para 74% (INT8 com calibração por percentil). A perda ainda é alta, mas a quantização deixa de destruir o modelo. O treino completo vai dizer quanto dessa perda se mantém.
+
+A quantização dinâmica saiu do escopo: na MobileNetV2 ela só atua na camada final e reduz o arquivo em menos de 2%.
+
+**Fora do escopo:** poda, destilação, quantização dinâmica e quantização durante o treino. Ficam como trabalhos futuros no relatório.
 
 ## 5. Ambientes de execução
 
-**Borda (simulada):** não tenho hardware de borda dedicado, então vou simular o dispositivo no meu notebook com containers Docker sem GPU e sem rede, em dois perfis: 1 vCPU com 512 MB de RAM e 4 vCPUs com 1 GB. O segundo perfil se aproxima de um Raspberry Pi 4. A simulação não reproduz a arquitetura ARM nem a frequência de clock do Pi, e o relatório tratará isso como limitação.
+**Borda (simulada):** não tenho hardware de borda dedicado, então vou simular o dispositivo no meu notebook com containers Docker sem GPU e sem rede, em dois perfis: 1 vCPU com 512 MB de RAM e 4 vCPUs com 1 GB. O segundo perfil se aproxima de um Raspberry Pi 4. A simulação não reproduz a arquitetura ARM nem a frequência de clock do Pi, e o relatório tratará isso como limitação. A CPU do notebook (Ryzen 5 5500U) também não tem as instruções VNNI que aceleram INT8 em x86: nos testes preliminares, o INT8 ficou só 5 a 8% mais rápido que o FP32. O ganho principal medido deve ser em tamanho e memória. Num Pi 4, cujo processador tem instruções de produto escalar para INT8, o ganho de latência tende a ser maior.
 
 **Nuvem:** o modelo FP32 em uma API FastAPI empacotada em container, publicada em um serviço com camada gratuita (candidato: Google Cloud Run). O container é portável, então posso trocar de provedor sem reescrever código. Um cliente no notebook envia imagens à API e mede a latência fim a fim.
 
@@ -60,15 +66,16 @@ A matriz de experimentos tem 3 variantes × 2 perfis de borda, mais a nuvem. Par
 
 ## 8. Resultados esperados
 
-- A quantização INT8 deve reduzir o tamanho em cerca de 4× e a latência em 2 a 3× na CPU, com queda de acurácia abaixo de 2 p.p.
+- A quantização INT8 deve reduzir o tamanho em cerca de 3,4× (9,1 MB → 2,6 MB no piloto). Na CPU do notebook, a latência deve cair pouco, perto de 10%.
+- A meta é manter a queda de acurácia da precisão mista abaixo de 2 p.p. O piloto mostrou que a INT8 estática pura pode perder bem mais que isso.
 - Na borda, a latência fim a fim deve ficar abaixo da nuvem, principalmente no 4G. A nuvem deve vencer na facilidade de atualizar o modelo e em escalar para muitos usuários.
 
 ## 9. Cronograma
 
 | Período | Atividade |
 |---|---|
-| 20/11 – 24/11 | Preparação do dataset, treino da MobileNetV3 no Colab, exportação ONNX, acurácia FP32 |
-| 25/11 – 28/11 | Quantização dinâmica e estática; acurácia das variantes; benchmarks de borda |
+| 20/11 – 24/11 | Treino da MobileNetV2 (dataset e pipeline de exportação já prontos), acurácia FP32 |
+| 25/11 – 28/11 | Quantização estática e precisão mista; acurácia das variantes; benchmarks de borda |
 | 29/11 – 03/12 | Publicação da API na nuvem; medições fim a fim no Wi-Fi e no 4G |
 | 04/12 – 08/12 | Análise, gráficos, relatório e slides (inclui folga para atrasos) |
 | 09/12 | Apresentação final |
@@ -78,14 +85,17 @@ A matriz de experimentos tem 3 variantes × 2 perfis de borda, mais a nuvem. Par
 | Risco | Mitigação |
 |---|---|
 | Borda simulada não equivale a hardware real | Declarar a limitação; comparar os dois perfis de CPU para mostrar a tendência |
-| Treino lento sem GPU | Treinar no Google Colab; reduzir épocas ou usar um subconjunto do dataset |
+| Treino lento sem GPU | A MobileNetV3 treinou em 80 min na CPU; a V2 deve levar de 5 a 6 h. Alternativa: Google Colab |
 | Custo na nuvem | Usar a camada gratuita com escala a zero; limitar o número de requisições |
-| Quantização estática derrubar a acurácia | Calibrar com mais imagens ou trocar o método de calibração; em último caso, usar só a dinâmica |
+| Quantização estática derrubar a acurácia | Já ocorreu com a MobileNetV3. Mitigações: troca para a V2, calibração por percentil e precisão mista. Se a perda continuar alta, ela entra como resultado no relatório |
 | Prazo curto (cerca de 3 semanas) | Escopo reduzido a um modelo e três variantes; a última semana serve de folga |
 
 ## Referências
 
 1. Hughes, D. P.; Salathé, M. *An open access repository of images on plant health to enable the development of mobile disease diagnostics*. arXiv:1511.08060, 2015.
-2. Howard, A. et al. *Searching for MobileNetV3*. ICCV, 2019.
-3. Jacob, B. et al. *Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference*. CVPR, 2018.
-4. ONNX Runtime. *Quantize ONNX models*. https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html
+2. Sandler, M. et al. *MobileNetV2: Inverted Residuals and Linear Bottlenecks*. CVPR, 2018.
+3. Howard, A. et al. *Searching for MobileNetV3*. ICCV, 2019.
+4. Jacob, B. et al. *Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference*. CVPR, 2018.
+5. Krishnamoorthi, R. *Quantizing deep convolutional networks for efficient inference: A whitepaper*. arXiv:1806.08342, 2018.
+6. Nagel, M. et al. *Data-Free Quantization Through Weight Equalization and Bias Correction*. ICCV, 2019.
+7. ONNX Runtime. *Quantize ONNX models*. https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html
