@@ -202,7 +202,7 @@ def main() -> None:
     ap.add_argument("--epochs", type=int)
     ap.add_argument("--fraction", type=float, help="fração estratificada do dataset (ex.: 0.05)")
     ap.add_argument("--device", choices=["cpu", "cuda"])
-    ap.add_argument("--num-workers", type=int, default=4)
+    ap.add_argument("--num-workers", type=int, default=4, help="workers por DataLoader; cada um carrega o torch (~0,5 GB)")
     ap.add_argument("--models-dir", default="models")
     ap.add_argument("--results-dir", default="results")
     args = ap.parse_args()

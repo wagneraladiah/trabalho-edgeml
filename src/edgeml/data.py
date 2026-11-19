@@ -234,7 +234,7 @@ def get_dataloaders(cfg: dict, fraction: float | None = None, num_workers: int =
             shuffle=split == "train",
             num_workers=num_workers,
             pin_memory=torch.cuda.is_available(),
-            persistent_workers=num_workers > 0,
+            persistent_workers=split == "train" and num_workers > 0,
         )
     return loaders, classes
 
