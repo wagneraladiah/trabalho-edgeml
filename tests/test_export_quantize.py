@@ -43,3 +43,17 @@ def test_export_and_quantize(tmp_path):
     assert st.stat().st_size < fp32.stat().st_size / 2
     assert read_metadata(st)["variant"] == "int8_static"
     assert _run(st, x).shape == (2, 5)
+
+
+def test_limit_calibration_keeps_classes_spread():
+    from pathlib import Path
+
+    from edgeml.optimize.quantize import limit_calibration
+
+    # 10 classes x 50 imagens, agrupadas por classe como em calibration_paths
+    paths = [Path(f"c{c}/img{i}.jpg") for c in range(10) for i in range(50)]
+    assert limit_calibration(paths, "minmax", 100) == paths
+    out = limit_calibration(paths, "percentile", 100)
+    assert len(out) == 100
+    assert {p.parent.name for p in out} == {f"c{c}" for c in range(10)}
+    assert limit_calibration(paths[:80], "entropy", 100) == paths[:80]

@@ -5,6 +5,11 @@ r"""Quantização pós-treino INT8 com onnxruntime.quantization.
 - estática: pesos e ativações em INT8 (formato QDQ, por canal); as faixas das
   ativações vêm de imagens de calibração tiradas do split de treino.
 
+Memória: os métodos por histograma (percentile, entropy) do ONNX Runtime guardam
+todas as ativações de todas as imagens antes de montar os histogramas. Na
+MobileNetV2, 500 imagens passaram de 13 GB e o processo morreu por OOM. Por isso
+esses métodos usam no máximo HISTOGRAM_MAX_IMAGES imagens (~3 GB com 100).
+
 Uso:
     python -m edgeml.optimize.quantize                      # dinâmica + estática a partir do FP32
     python -m edgeml.optimize.quantize --method static --calib-method percentile
@@ -38,6 +43,21 @@ CALIB_METHODS = {
     "entropy": CalibrationMethod.Entropy,
     "percentile": CalibrationMethod.Percentile,
 }
+HISTOGRAM_METHODS = {"entropy", "percentile"}
+HISTOGRAM_MAX_IMAGES = 100
+
+
+def limit_calibration(paths: list[Path], calib_method: str, max_images: int = HISTOGRAM_MAX_IMAGES) -> list[Path]:
+    """Reduz a calibração por histograma a `max_images`, com espaçamento uniforme.
+
+    `calibration_paths` devolve as imagens agrupadas por classe; pegar em passos
+    iguais mantém todas as classes representadas.
+    """
+    if calib_method not in HISTOGRAM_METHODS or len(paths) <= max_images:
+        return paths
+    idx = np.linspace(0, len(paths) - 1, max_images).round().astype(int)
+    print(f"Aviso: {calib_method} guarda todas as ativações na memória; usando {max_images} de {len(paths)} imagens")
+    return [paths[i] for i in idx]
 
 
 class ImageCalibrationReader(CalibrationDataReader):
@@ -116,8 +136,10 @@ def static_int8(
     calib_method: str = "minmax",
     image_size: int = 224,
     exclude: list[str] | None = None,
+    max_hist_images: int = HISTOGRAM_MAX_IMAGES,
 ) -> Path:
     """`exclude`: padrões (regex) de nomes de nós que ficam em FP32 (precisão mista)."""
+    calib_paths = limit_calibration(calib_paths, calib_method, max_hist_images)
     model_path = Path(model_path)
     out_path = Path(out_path or _out_path(model_path, "int8_static"))
     prep = _preprocess_model(model_path)
@@ -158,6 +180,10 @@ def main() -> None:
     ap.add_argument("--method", choices=["dynamic", "static", "all"], default="all")
     ap.add_argument("--calib-images", type=int, help="padrão: calibration_images do config")
     ap.add_argument("--calib-method", choices=list(CALIB_METHODS), default="minmax")
+    ap.add_argument(
+        "--max-hist-images", type=int, default=HISTOGRAM_MAX_IMAGES,
+        help="limite de imagens para percentile/entropy (memória cresce com o número de imagens)",
+    )
     ap.add_argument("--exclude", nargs="*", default=[], help="regex de nós mantidos em FP32 (estática)")
     ap.add_argument("--dynamic-conv", action="store_true", help="quantiza também as Conv na dinâmica")
     args = ap.parse_args()
@@ -173,6 +199,7 @@ def main() -> None:
             calib_method=args.calib_method,
             image_size=cfg["dataset"].get("image_size", 224),
             exclude=args.exclude,
+            max_hist_images=args.max_hist_images,
         )
 
 
