@@ -1,4 +1,4 @@
-"""Fine-tuning (transfer learning) da MobileNetV3-Small no PlantVillage.
+"""Fine-tuning (transfer learning) da MobileNetV2 no PlantVillage.
 
 Pensado para rodar no Google Colab (GPU), mas funciona em CPU para testes
 rápidos com `--fraction`.

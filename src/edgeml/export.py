@@ -5,7 +5,7 @@ torchvision e não exige `onnxscript`. As classes e o tamanho de entrada vão
 nos metadados do ONNX, então borda e nuvem não precisam do checkpoint .pt.
 
 Uso:
-    python -m edgeml.export                                  # models/mobilenet_v3_small.pt -> *_fp32.onnx
+    python -m edgeml.export                                  # models/mobilenet_v2.pt -> *_fp32.onnx
     python -m edgeml.export --checkpoint X.pt --out Y.onnx
 """
 from __future__ import annotations
@@ -97,7 +97,7 @@ def max_abs_diff(model: torch.nn.Module, onnx_path: Path, image_size: int, batch
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--checkpoint", default="models/mobilenet_v3_small.pt")
+    ap.add_argument("--checkpoint", default="models/mobilenet_v2.pt")
     ap.add_argument("--out")
     ap.add_argument("--opset", type=int, default=17)
     args = ap.parse_args()

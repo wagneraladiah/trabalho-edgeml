@@ -6,7 +6,7 @@ Proposta: [docs/proposta.md](docs/proposta.md) (PDF: `uv run --with markdown pyt
 ## Pipeline
 
 ```
-data.py → train.py (MobileNetV3-Small) → export.py (ONNX FP32) → optimize/quantize.py (INT8 dinâmica/estática)
+data.py → train.py (MobileNetV2) → export.py (ONNX FP32) → optimize/quantize.py (INT8 dinâmica/estática)
         → evaluate.py (acurácia) → benchmark.py (borda: edge/) | cloud/ (API + loadtest, Wi-Fi e 4G)
 ```
 
@@ -21,27 +21,27 @@ uv run pytest
 
 ```bash
 uv run python -m edgeml.data all      # baixa (~870 MB do Mendeley Data), extrai e gera data/plantvillage/splits.csv
-uv run python -m edgeml.train         # treina a MobileNetV3-Small com configs/experiment.yaml
+uv run python -m edgeml.train         # treina a MobileNetV2 com configs/experiment.yaml
 
-# smoke test em CPU (~1,5 min)
+# smoke test em CPU (~3 min)
 uv run python -m edgeml.train --fraction 0.03 --epochs 2 --device cpu
 ```
 
 O split (70/15/15, estratificado, seed 42) fica em `data/plantvillage/splits.csv` e é o mesmo
-para treino, calibração, avaliação e benchmarks. O treino salva `models/mobilenet_v3_small.pt`,
+para treino, calibração, avaliação e benchmarks. O treino salva `models/mobilenet_v2.pt`,
 `results/train_history_*.csv` e `results/test_metrics_*_torch.json`.
 
 Exportação e quantização:
 
 ```bash
-uv run python -m edgeml.export                 # models/mobilenet_v3_small_fp32.onnx (+ classes nos metadados)
+uv run python -m edgeml.export                 # models/mobilenet_v2_fp32.onnx (+ classes nos metadados)
 uv run python -m edgeml.optimize.quantize      # *_int8_dynamic.onnx e *_int8_static.onnx
 # camadas sensíveis em FP32 (precisão mista) e outro método de calibração:
 uv run python -m edgeml.optimize.quantize --method static --calib-method percentile --exclude "features\.0\."
 ```
 
 **Colab:** clone o repo, rode `pip install -e .` e os mesmos dois comandos acima; o treino usa a GPU
-automaticamente. Depois baixe `models/mobilenet_v3_small.pt` e os arquivos de `results/` para o repo local.
+automaticamente. Depois baixe `models/mobilenet_v2.pt` e os arquivos de `results/` para o repo local.
 
 ## Borda simulada
 
@@ -62,7 +62,7 @@ docker run -p 8080:8080 edgeml-cloud
 
 - [x] Proposta (entrega 20/11)
 - [x] Dataset (download, split) e script de treino
-- [ ] Treino completo da MobileNetV3-Small
+- [ ] Treino completo da MobileNetV2
 - [ ] Quantização (INT8 dinâmica e estática)
 - [ ] Benchmarks de borda
 - [ ] Deploy em nuvem + medições

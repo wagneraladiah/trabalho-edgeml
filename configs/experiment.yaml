@@ -7,7 +7,7 @@ dataset:
   image_size: 224
   fraction: 1.0        # < 1.0 usa subconjunto estratificado (testes rápidos)
 
-model: mobilenet_v3_small
+model: mobilenet_v2
 
 training:              # roda no Google Colab
   epochs: 5

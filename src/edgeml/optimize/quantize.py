@@ -154,7 +154,7 @@ def _report(src: Path, dst: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default="configs/experiment.yaml")
-    ap.add_argument("--model", default="models/mobilenet_v3_small_fp32.onnx")
+    ap.add_argument("--model", default="models/mobilenet_v2_fp32.onnx")
     ap.add_argument("--method", choices=["dynamic", "static", "all"], default="all")
     ap.add_argument("--calib-images", type=int, help="padrão: calibration_images do config")
     ap.add_argument("--calib-method", choices=list(CALIB_METHODS), default="minmax")
