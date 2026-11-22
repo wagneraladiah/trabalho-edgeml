@@ -18,7 +18,7 @@ Este projeto treina um classificador de doenças em folhas, aplica quantização
 
 1. Treinar uma MobileNetV2 com transfer learning no PlantVillage.
 2. Gerar três variantes do modelo (FP32, INT8 estática e INT8 com precisão mista) e medir acurácia, tamanho e latência de cada uma.
-3. Executar as variantes em um ambiente de borda com CPU e memória limitadas.
+3. Executar as variantes em um iPhone 11, no navegador, com o ONNX Runtime Web.
 4. Publicar o modelo como API em um serviço de nuvem e medir a latência fim a fim, incluindo a rede.
 5. Comparar borda e nuvem em desempenho, custo, privacidade e operação.
 
@@ -30,7 +30,7 @@ As fotos do PlantVillage têm fundo controlado, e um modelo treinado nelas tende
 
 ## 4. Modelo e técnicas de otimização
 
-Uso a **MobileNetV2** (Sandler et al., 2018), uma CNN projetada para dispositivos móveis. Treino o modelo uma vez no PyTorch, exporto para ONNX e rodo tudo no ONNX Runtime. Borda e nuvem usam o mesmo runtime, então a comparação isola o efeito do ambiente.
+Uso a **MobileNetV2** (Sandler et al., 2018), uma CNN projetada para dispositivos móveis. Treino o modelo uma vez no PyTorch e exporto para ONNX. A borda usa o ONNX Runtime Web (o build WebAssembly do mesmo runtime) e a nuvem usa o ONNX Runtime nativo. Os arquivos `.onnx` são idênticos nos dois ambientes.
 
 | Variante | Ferramenta | Efeito esperado |
 |---|---|---|
@@ -48,25 +48,27 @@ A quantização dinâmica saiu do escopo: na MobileNetV2 ela só atua na camada 
 
 ## 5. Ambientes de execução
 
-**Borda (simulada):** não tenho hardware de borda dedicado, então vou simular o dispositivo no meu notebook com containers Docker sem GPU e sem rede, em dois perfis: 1 vCPU com 512 MB de RAM e 4 vCPUs com 1 GB. O segundo perfil se aproxima de um Raspberry Pi 4. A simulação não reproduz a arquitetura ARM nem a frequência de clock do Pi, e o relatório tratará isso como limitação. A CPU do notebook (Ryzen 5 5500U) também não tem as instruções VNNI que aceleram INT8 em x86: nos testes preliminares, o INT8 ficou só 5 a 8% mais rápido que o FP32. O ganho principal medido deve ser em tamanho e memória. Num Pi 4, cujo processador tem instruções de produto escalar para INT8, o ganho de latência tende a ser maior.
+**Borda (iPhone 11):** a borda é um celular real, um iPhone 11 (chip A13 Bionic, ARM64, 2 núcleos de desempenho e 4 de eficiência, 4 GB de RAM). Não tenho Mac, então não consigo compilar um app nativo para iOS. Por isso a inferência roda numa página web estática com o `onnxruntime-web` (WebAssembly com SIMD) no Safari. A página é servida por HTTPS com os cabeçalhos COOP/COEP, que liberam o multithread no WebAssembly; o candidato é o mesmo Cloud Run da API. O modelo fica em cache no aparelho e, depois de carregado, a inferência roda offline: as medições são feitas com o modo avião ligado. Testo dois perfis: 1 thread e 2 threads (os dois núcleos de desempenho).
 
-**Nuvem:** o modelo FP32 em uma API FastAPI empacotada em container, publicada em um serviço com camada gratuita (candidato: Google Cloud Run). O container é portável, então posso trocar de provedor sem reescrever código. Um cliente no notebook envia imagens à API e mede a latência fim a fim.
+O WebAssembly é mais lento que código nativo, e os kernels INT8 dele não usam as instruções de produto escalar (`sdot`) do A13. A latência medida no navegador é, portanto, um limite superior do que um app nativo conseguiria, e o relatório tratará isso como limitação.
+
+**Nuvem:** o modelo FP32 em uma API FastAPI empacotada em container, publicada em um serviço com camada gratuita (candidato: Google Cloud Run). O container é portável, então posso trocar de provedor sem reescrever código. O próprio iPhone envia imagens à API e mede a latência fim a fim, pela mesma página web.
 
 ## 6. Métricas
 
 - **Qualidade:** acurácia e F1 macro no conjunto de teste.
-- **Recursos:** tamanho do arquivo do modelo (MB) e pico de RAM durante a inferência.
+- **Recursos:** tamanho do arquivo do modelo (MB) e pico de RAM durante a inferência. O Safari não expõe a memória da página, então o pico de RAM vem de uma execução do mesmo modelo no notebook, como referência.
 - **Desempenho:** latência p50 e p95 por imagem, só da inferência e fim a fim com rede.
-- **Custo:** custo estimado por 1.000 inferências na nuvem, comparado ao preço de um Raspberry Pi 4.
+- **Custo:** custo estimado por 1.000 inferências na nuvem, comparado ao custo marginal zero de rodar num celular que o usuário já tem.
 - **Critérios qualitativos:** funcionamento offline, privacidade das imagens e esforço para atualizar o modelo.
 
 ## 7. Metodologia dos experimentos
 
-A matriz de experimentos tem 3 variantes × 2 perfis de borda, mais a nuvem. Para cada caso, rodo 20 inferências de aquecimento e depois 200 medidas com batch 1, sempre com as mesmas imagens de teste. Na nuvem, meço a latência em duas conexões reais: Wi-Fi de casa e 4G do celular (roteado para o notebook). Registro tudo em CSV e gero gráficos de acurácia × latência e acurácia × tamanho.
+A matriz de experimentos tem 3 variantes × 2 perfis de thread no iPhone, mais a nuvem. Para cada caso, rodo 20 inferências de aquecimento e depois 200 medidas com batch 1, sempre com as mesmas imagens de teste. Os tempos vêm de `performance.now()`, e a página exporta os resultados em CSV. Na nuvem, meço a latência a partir do iPhone em duas conexões reais: Wi-Fi de casa e 4G. Registro tudo em CSV e gero gráficos de acurácia × latência e acurácia × tamanho.
 
 ## 8. Resultados esperados
 
-- A quantização INT8 deve reduzir o tamanho em cerca de 3,4× (9,1 MB → 2,6 MB no piloto). Na CPU do notebook, a latência deve cair pouco, perto de 10%.
+- A quantização INT8 deve reduzir o tamanho em cerca de 3,4× (9,1 MB → 2,6 MB no piloto). O efeito na latência dentro do WebAssembly é incerto: o INT8 pode ficar igual ou até mais lento que o FP32. Medir isso é uma das perguntas do experimento.
 - A meta é manter a queda de acurácia da precisão mista abaixo de 2 p.p. O piloto mostrou que a INT8 estática pura pode perder bem mais que isso.
 - Na borda, a latência fim a fim deve ficar abaixo da nuvem, principalmente no 4G. A nuvem deve vencer na facilidade de atualizar o modelo e em escalar para muitos usuários.
 
@@ -75,7 +77,7 @@ A matriz de experimentos tem 3 variantes × 2 perfis de borda, mais a nuvem. Par
 | Período | Atividade |
 |---|---|
 | 20/11 – 24/11 | Treino da MobileNetV2 (dataset e pipeline de exportação já prontos), acurácia FP32 |
-| 25/11 – 28/11 | Quantização estática e precisão mista; acurácia das variantes; benchmarks de borda |
+| 25/11 – 28/11 | Quantização estática e precisão mista; acurácia das variantes; página web com ONNX Runtime Web e benchmarks no iPhone |
 | 29/11 – 03/12 | Publicação da API na nuvem; medições fim a fim no Wi-Fi e no 4G |
 | 04/12 – 08/12 | Análise, gráficos, relatório e slides (inclui folga para atrasos) |
 | 09/12 | Apresentação final |
@@ -84,7 +86,8 @@ A matriz de experimentos tem 3 variantes × 2 perfis de borda, mais a nuvem. Par
 
 | Risco | Mitigação |
 |---|---|
-| Borda simulada não equivale a hardware real | Declarar a limitação; comparar os dois perfis de CPU para mostrar a tendência |
+| Operador não suportado ou desempenho ruim no ONNX Runtime Web/Safari | Testar o FP32 primeiro. Se o deploy no celular falhar, voltar à borda simulada em Docker, já implementada |
+| Safari sem isolamento cross-origin (sem multithread) | Rodar só o perfil de 1 thread |
 | Treino lento sem GPU | A MobileNetV3 treinou em 80 min na CPU; a V2 deve levar de 5 a 6 h. Alternativa: Google Colab |
 | Custo na nuvem | Usar a camada gratuita com escala a zero; limitar o número de requisições |
 | Quantização estática derrubar a acurácia | Já ocorreu com a MobileNetV3. Mitigações: troca para a V2, calibração por percentil e precisão mista. Se a perda continuar alta, ela entra como resultado no relatório |
@@ -99,3 +102,4 @@ A matriz de experimentos tem 3 variantes × 2 perfis de borda, mais a nuvem. Par
 5. Krishnamoorthi, R. *Quantizing deep convolutional networks for efficient inference: A whitepaper*. arXiv:1806.08342, 2018.
 6. Nagel, M. et al. *Data-Free Quantization Through Weight Equalization and Bias Correction*. ICCV, 2019.
 7. ONNX Runtime. *Quantize ONNX models*. https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html
+8. ONNX Runtime. *ONNX Runtime Web*. https://onnxruntime.ai/docs/tutorials/web/
