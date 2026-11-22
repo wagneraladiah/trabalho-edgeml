@@ -7,6 +7,7 @@ mesma pasta); este servidor é para desenvolvimento e para o teste automatizado.
 Uso:
     uv run python scripts/serve_web.py                     # http://localhost:8000
     uv run python scripts/serve_web.py --test              # chromium headless, 1 e 2 threads
+    uv run python scripts/serve_web.py --test --api http://localhost:8080/predict   # + modo nuvem
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -48,11 +50,13 @@ class Handler(SimpleHTTPRequestHandler):
             super().log_message(fmt, *args)
 
 
-def run_headless(port: int, threads: int, runs: int, timeout: float) -> dict:
+def run_headless(port: int, threads: int, runs: int, timeout: float, api: str | None = None) -> dict:
     browser = shutil.which("chromium") or shutil.which("google-chrome") or shutil.which("chromium-browser")
     if not browser:
         raise RuntimeError("chromium não encontrado")
-    url = f"http://localhost:{port}/?auto=edge&threads={threads}&runs={runs}&warmup=2"
+    url = f"http://localhost:{port}/?auto={'cloud' if api else 'edge'}&threads={threads}&runs={runs}&warmup=2"
+    if api:
+        url += f"&api={urllib.parse.quote(api, safe='')}"
     with tempfile.TemporaryDirectory() as profile:
         proc = subprocess.Popen(
             [browser, "--headless=new", "--no-first-run", f"--user-data-dir={profile}", "--disable-gpu", url],
@@ -71,6 +75,7 @@ def main() -> None:
     ap.add_argument("--web", default="web")
     ap.add_argument("--test", action="store_true", help="roda a página no chromium headless e imprime o resumo")
     ap.add_argument("--runs", type=int, default=20)
+    ap.add_argument("--api", help="URL de /predict para testar também o modo nuvem")
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args()
 
@@ -87,7 +92,7 @@ def main() -> None:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     ok = True
     for threads in (1, 2):
-        rep = run_headless(args.port, threads, args.runs, timeout=600)
+        rep = run_headless(args.port, threads, args.runs, timeout=600, api=args.api)
         print(f"\nthreads={threads} crossOriginIsolated={rep['isolated']}" + (f"  ERRO: {rep['error']}" if rep["error"] else ""))
         ok &= rep["error"] is None and rep["isolated"]
         for s in rep["summary"]:

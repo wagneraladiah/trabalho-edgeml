@@ -1,0 +1,11 @@
+# Os containers só copiam src/, cloud/ e web/; dados e modelos do container de
+# borda entram como volumes (edge/docker-compose.yml).
+.git
+.venv
+data
+models
+results
+notebooks
+docs
+**/__pycache__
+*.pt

@@ -309,6 +309,7 @@ async function main() {
 async function autoRun() {
   $("runs").value = params.get("runs") || "10";
   $("warmup").value = params.get("warmup") || "2";
+  if (params.get("api")) $("api").value = params.get("api");
   results = [];
   let error = null;
   try {

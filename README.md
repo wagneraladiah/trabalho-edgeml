@@ -86,11 +86,46 @@ cgroup, e não os núcleos do host.
 
 Não rode benchmarks com treino ou outra carga pesada em paralelo: a latência fica distorcida.
 
-## Nuvem
+## Borda no iPhone (página web)
+
+A página `web/` roda as três variantes com o ONNX Runtime Web (WASM, 1 ou 2 threads), mede
+pré-processamento e inferência por imagem, confere as predições contra o Python e exporta CSV.
+Também mede a nuvem (POST em `/predict`) a partir do próprio aparelho.
 
 ```bash
+uv run python scripts/build_web.py        # web/vendor (ORT Web 1.31.1), web/models, web/data (~31 MB, fora do git)
+uv run python scripts/serve_web.py        # http://localhost:8000, com COOP/COEP
+uv run python scripts/serve_web.py --test --api http://localhost:8080/predict   # teste no chromium headless
+```
+
+No iPhone a página precisa de HTTPS (service worker e multithread), então ela é servida pelo mesmo
+container da API no Cloud Run. Roteiro de medição: abrir a URL no Safari → "Baixar modelos e imagens"
+→ modo avião → recarregar → "Medir as 3 variantes" em 1 e 2 threads → sair do modo avião → "Medir
+nuvem" no Wi-Fi e no 4G → "Exportar CSV" e salvar em `results/`.
+
+## Nuvem
+
+O container (`cloud/Dockerfile`) serve a API FastAPI com o modelo FP32 e a página de borda.
+`/predict` devolve classe, confiança e os tempos de pré-processamento e inferência no servidor.
+
+```bash
+uv run python scripts/build_web.py                  # o container copia web/
 docker build -f cloud/Dockerfile -t edgeml-cloud .
-docker run -p 8080:8080 edgeml-cloud
+docker run --rm --cpus=1 -p 8080:8080 edgeml-cloud
+curl -F file=@web/data/img_000.jpg localhost:8080/predict
+```
+
+Deploy no Cloud Run (escala a zero, 1 vCPU), com `PROJECT` e `REGION` definidos:
+
+```bash
+gcloud auth login && gcloud config set project $PROJECT
+gcloud services enable run.googleapis.com artifactregistry.googleapis.com
+gcloud artifacts repositories create edgeml --repository-format=docker --location=$REGION
+gcloud auth configure-docker $REGION-docker.pkg.dev
+IMG=$REGION-docker.pkg.dev/$PROJECT/edgeml/cloud:latest
+docker build -f cloud/Dockerfile -t $IMG . && docker push $IMG
+gcloud run deploy edgeml --image $IMG --region $REGION --cpu 1 --memory 1Gi \
+  --min-instances 0 --max-instances 2 --allow-unauthenticated
 ```
 
 ## Status
@@ -101,5 +136,6 @@ docker run -p 8080:8080 edgeml-cloud
 - [x] Quantização (INT8 estática minmax e precisão mista) e avaliação ONNX
 - [x] Script de benchmark (host e containers de borda)
 - [ ] Benchmarks de borda com o modelo final
-- [ ] Deploy em nuvem + medições
+- [x] Página de borda (ONNX Runtime Web) e API de nuvem (testadas localmente)
+- [ ] Deploy no Cloud Run + medições no iPhone (Wi-Fi e 4G)
 - [ ] Relatório final e slides (apresentação 09/12)
