@@ -9,3 +9,6 @@ models/*
 results/raw/
 *.onnx
 *.pt
+web/vendor/
+web/models/
+web/data/
