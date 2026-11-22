@@ -20,13 +20,14 @@ th { background: #eee; }
 code { font-family: 'Liberation Mono', monospace; font-size: 9.5pt; }
 p, li { text-align: justify; }
 a { color: #111; }
+img { max-width: 100%; display: block; margin: .6em auto; page-break-inside: avoid; }
 """
 
 
 def main(src: str) -> None:
     src_path = Path(src).resolve()
     body = markdown.markdown(src_path.read_text(encoding="utf-8"), extensions=["tables"])
-    html = f'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><style>{CSS}</style></head><body>{body}</body></html>'
+    html = f'<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><base href="{src_path.parent.as_uri()}/"><style>{CSS}</style></head><body>{body}</body></html>'
     out = src_path.with_suffix(".pdf")
     with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False, encoding="utf-8") as f:
         f.write(html)
