@@ -9,26 +9,40 @@ dataset:
 
 model: mobilenet_v2
 
-training:              # roda no Google Colab
+training:              # treino completo feito em CPU (5 épocas)
   epochs: 5
   batch_size: 64
   lr: 1.0e-3
   weight_decay: 1.0e-4
 
+# Variantes avaliadas (results/test_metrics_mobilenet_v2_<variante>.json)
 variants:
-  - fp32               # só conversão ONNX; também servida na nuvem
-  - int8_dynamic
-  - int8_static        # calibração com ~500 imagens do treino
+  fp32: models/mobilenet_v2_fp32.onnx               # referência; também servida na nuvem
+  int8_static: models/mobilenet_v2_int8_static.onnx # QDQ por canal, calibração minmax
+  int8_mixed: models/mobilenet_v2_int8_mixed.onnx   # 5 ativações mais sensíveis (SQNR) em FP32
 
-calibration_images: 500
+calibration_images: 500  # minmax; percentile/entropy limitados a 100 (memória)
 
 benchmark:
   warmup: 20
   runs: 200
   batch_size: 1
 
-edge_profiles:         # limites aplicados via Docker
-  edge_1c: {cpus: 1, memory: 512m}
-  edge_4c: {cpus: 4, memory: 1g}
+# Borda: iPhone 11 (A13), Safari + ONNX Runtime Web (WASM SIMD), página web/
+edge:
+  device: iPhone 11 (A13 Bionic, 2 núcleos de desempenho + 4 de eficiência, 4 GB)
+  thread_profiles: [1, 2]
+  test_images: 50        # scripts/build_web.py (estratificadas; ~57 após arredondar por classe)
 
-cloud_networks: [wifi, 4g]
+# Nuvem: Cloud Run, faturamento por requisição. Preços de us-central1 (camada 1),
+# conferidos em https://cloud.google.com/run/pricing em 22/11/2026. Outras regiões
+# (ex.: southamerica-east1) são mais caras; atualizar se o deploy for nelas.
+cloud:
+  networks: [wifi, 4g]
+  vcpu: 1
+  memory_gib: 1
+  price_vcpu_second: 0.000024
+  price_gib_second: 0.0000025
+  price_per_million_requests: 0.40
+  billing_granularity_ms: 100   # tempo de instância ativa arredondado para cima
+  free_tier_monthly: {requests: 2000000, vcpu_seconds: 180000, gib_seconds: 360000}

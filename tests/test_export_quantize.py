@@ -43,7 +43,7 @@ def test_export_and_quantize(tmp_path):
     st = static_int8(fp32, paths, exclude=[r"features\.0\."])
     assert st.stat().st_size < fp32.stat().st_size / 2
     meta = read_metadata(st)
-    assert meta["variant"] == "int8_static" and meta["calib_method"] == "minmax"
+    assert meta["variant"] == "int8_mixed" and meta["calib_method"] == "minmax"
     assert meta["calib_images"] == "4" and len(json.loads(meta["fp32_nodes"])) > 0
     assert _run(st, x).shape == (2, 5)
 

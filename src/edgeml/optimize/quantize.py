@@ -158,7 +158,8 @@ def static_int8(
         calibrate_method=CALIB_METHODS[calib_method],
         nodes_to_exclude=nodes_to_exclude,
     )
-    _copy_metadata(model_path, out_path, "int8_static", {
+    variant = "int8_mixed" if nodes_to_exclude else "int8_static"
+    _copy_metadata(model_path, out_path, variant, {
         "calib_method": calib_method,
         "calib_images": str(len(calib_paths)),
         "fp32_nodes": json.dumps(nodes_to_exclude),

@@ -1,6 +1,6 @@
 {
   "model": "models/mobilenet_v2_int8_mixed_k5.onnx",
-  "variant": "int8_static",
+  "variant": "int8_mixed",
   "model_mb": 3.369,
   "accuracy": 0.9944758163515836,
   "f1_macro": 0.9920658473524459,
