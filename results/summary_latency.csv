@@ -1,0 +1,13 @@
+environment,mode,variant,threads,network,n,pre_p50_ms,inf_p50_ms,inf_p95_ms,total_p50_ms,total_p95_ms,server_p50_ms,net_p50_ms,accuracy_sample,agreement_python
+Notebook · Chromium WASM,edge,fp32,1,offline,200,2.502499997615814,33.38499999046326,34.65424997806549,35.94249999523163,37.4077499717474,,,1.0,1.0
+Notebook · Chromium WASM,edge,fp32,2,offline,200,2.439999997615814,19.19250002503395,20.50899999439716,21.609999984502792,23.21175000667571,,,1.0,1.0
+Notebook · Chromium WASM,edge,int8_mixed,1,offline,200,2.5174999833106995,66.68999999761581,68.23649995625019,69.2950000166893,71.0815000385046,,,1.0,1.0
+Notebook · Chromium WASM,edge,int8_mixed,2,offline,200,2.4449999928474426,36.28750002384186,37.22000002861023,38.75000002980232,40.12949999868869,,,1.0,1.0
+Notebook · Chromium WASM,edge,int8_static,1,offline,200,2.4899999499320984,66.38749998807907,68.04600001573563,68.92249998450279,71.1277500063181,,,1.0,1.0
+Notebook · Chromium WASM,edge,int8_static,2,offline,200,2.4449999928474426,35.04499998688698,36.04525001347065,37.47749999165535,38.96700003743172,,,1.0,1.0
+Notebook · ORT nativo,edge,fp32,1,,200,1.35,8.463,9.978,9.811,11.706,,,,
+Notebook · ORT nativo,edge,fp32,2,,200,1.344,5.421,5.861,6.77,7.255,,,,
+Notebook · ORT nativo,edge,int8_mixed,1,,200,1.397,8.042,8.249,9.438,9.677,,,,
+Notebook · ORT nativo,edge,int8_mixed,2,,200,1.367,5.175,5.369,6.532,6.793,,,,
+Notebook · ORT nativo,edge,int8_static,1,,200,1.4,7.74,7.904,9.143,9.42,,,,
+Notebook · ORT nativo,edge,int8_static,2,,200,1.395,4.499,4.627,5.903,6.047,,,,

@@ -128,6 +128,18 @@ gcloud run deploy edgeml --image $IMG --region $REGION --cpu 1 --memory 1Gi \
   --min-instances 0 --max-instances 2 --allow-unauthenticated
 ```
 
+## Análise e relatório
+
+```bash
+uv run python -m edgeml.analysis     # results/summary.md, summary_*.csv e results/figures/*.png
+uv run --with markdown python scripts/md2pdf.py docs/relatorio.md
+```
+
+A análise junta as métricas de qualidade, o benchmark nativo (`results/benchmark.csv`) e os CSVs
+da página web em `results/edge/` (os do iPhone vão para lá depois de exportados no Safari). O custo
+da nuvem usa os preços em `configs/experiment.yaml`; sem medições do iPhone, ele estima o tempo de
+servidor pelo ORT nativo.
+
 ## Status
 
 - [x] Proposta (entrega 20/11)
@@ -135,7 +147,8 @@ gcloud run deploy edgeml --image $IMG --region $REGION --cpu 1 --memory 1Gi \
 - [x] Treino completo da MobileNetV2
 - [x] Quantização (INT8 estática minmax e precisão mista) e avaliação ONNX
 - [x] Script de benchmark (host e containers de borda)
-- [ ] Benchmarks de borda com o modelo final
+- [x] Benchmarks de referência no notebook (ORT nativo e Chromium WASM)
 - [x] Página de borda (ONNX Runtime Web) e API de nuvem (testadas localmente)
 - [ ] Deploy no Cloud Run + medições no iPhone (Wi-Fi e 4G)
-- [ ] Relatório final e slides (apresentação 09/12)
+- [x] Script de análise (tabelas, gráficos, custo)
+- [ ] Relatório final (rascunho pronto; faltam iPhone e nuvem) e slides (apresentação 09/12)

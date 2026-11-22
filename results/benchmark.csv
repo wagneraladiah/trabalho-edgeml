@@ -1,0 +1,7 @@
+timestamp,profile,model,variant,model_mb,cpus,mem_limit_mb,threads,runs,warmup,pre_p50_ms,inf_p50_ms,inf_p95_ms,inf_mean_ms,inf_std_ms,total_p50_ms,total_p95_ms,throughput_ips,peak_rss_mb,ort_version,cpu
+2026-11-22T21:11:32+00:00,host_1t,mobilenet_v2_fp32.onnx,fp32,9.064,12.0,,1,200,20,1.35,8.463,9.978,8.728,0.578,9.811,11.706,98.63,104.4,1.32.0,AMD Ryzen 5 5500U with Radeon Graphics
+2026-11-22T21:11:35+00:00,host_1t,mobilenet_v2_int8_static.onnx,int8_static,2.644,12.0,,1,200,20,1.4,7.74,7.904,7.778,0.171,9.143,9.42,108.89,86.4,1.32.0,AMD Ryzen 5 5500U with Radeon Graphics
+2026-11-22T21:11:37+00:00,host_1t,mobilenet_v2_int8_mixed.onnx,int8_mixed,3.369,12.0,,1,200,20,1.397,8.042,8.249,8.071,0.1,9.438,9.677,105.66,86.9,1.32.0,AMD Ryzen 5 5500U with Radeon Graphics
+2026-11-22T21:11:40+00:00,host_2t,mobilenet_v2_fp32.onnx,fp32,9.064,12.0,,2,200,20,1.344,5.421,5.861,5.466,0.154,6.77,7.255,146.75,105.4,1.32.0,AMD Ryzen 5 5500U with Radeon Graphics
+2026-11-22T21:11:42+00:00,host_2t,mobilenet_v2_int8_static.onnx,int8_static,2.644,12.0,,2,200,20,1.395,4.499,4.627,4.512,0.063,5.903,6.047,169.12,86.1,1.32.0,AMD Ryzen 5 5500U with Radeon Graphics
+2026-11-22T21:11:44+00:00,host_2t,mobilenet_v2_int8_mixed.onnx,int8_mixed,3.369,12.0,,2,200,20,1.367,5.175,5.369,5.199,0.1,6.532,6.793,152.25,87.0,1.32.0,AMD Ryzen 5 5500U with Radeon Graphics

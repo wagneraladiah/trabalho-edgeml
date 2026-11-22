@@ -308,7 +308,7 @@ async function main() {
 // Usado só pelo teste automatizado em navegador headless (scripts/serve_web.py --test)
 async function autoRun() {
   $("runs").value = params.get("runs") || "10";
-  $("warmup").value = params.get("warmup") || "2";
+  $("warmup").value = params.get("warmup") ?? "2";
   if (params.get("api")) $("api").value = params.get("api");
   results = [];
   let error = null;
@@ -316,7 +316,7 @@ async function autoRun() {
     for (const v of Object.keys(manifest.models)) await measureEdge(v);
     if (AUTO === "cloud") await measureCloud();
   } catch (e) { error = String(e.message || e); }
-  await fetch("__report", { method: "POST", body: JSON.stringify({ error, isolated: self.crossOriginIsolated, threads: THREADS, summary: summarize() }) });
+  await fetch("__report", { method: "POST", body: JSON.stringify({ error, isolated: self.crossOriginIsolated, threads: THREADS, summary: summarize(), fields: FIELDS, rows: results }) });
 }
 
 main().catch((e) => log(`ERRO: ${e.message || e}`));
