@@ -40,6 +40,28 @@ uv run python -m edgeml.optimize.quantize      # *_int8_dynamic.onnx e *_int8_st
 uv run python -m edgeml.optimize.quantize --method static --calib-method percentile --exclude "features\.0\."
 ```
 
+Precisão mista: o SQNR por camada (FP32 × INT8) aponta as ativações mais sensíveis; as 5 piores
+(projeções `conv.2` dos blocos 6, 10, 13 e 16 e as somas residuais seguintes) ficam em FP32:
+
+```bash
+uv run python -m edgeml.optimize.sensitivity          # results/sensitivity_mobilenet_v2_int8_static.csv
+uv run python -c "import csv; from edgeml.optimize.sensitivity import top_exclusions, exclude_regex; \
+print('\n'.join(exclude_regex(top_exclusions(list(csv.DictReader(open('results/sensitivity_mobilenet_v2_int8_static.csv'))), 5))))" > /tmp/excl.txt
+mapfile -t ex < /tmp/excl.txt
+uv run python -m edgeml.optimize.quantize --method static --exclude "${ex[@]}" --out models/mobilenet_v2_int8_mixed.onnx
+```
+
+Resultado no teste (8.146 imagens): FP32 99,64% (9,06 MB) · INT8 estática minmax 99,13% (2,64 MB) ·
+precisão mista 99,45% (3,37 MB). Minmax ≈ percentile > entropy na calibração.
+
+Acurácia, F1 macro e matriz de confusão no teste (ONNX Runtime). Com um FP32 na lista, as outras
+variantes também recebem a concordância top-1 com ele:
+
+```bash
+uv run python -m edgeml.evaluate --model models/mobilenet_v2_fp32.onnx models/mobilenet_v2_int8_static.onnx
+uv run python -m edgeml.evaluate --model models/x.onnx --n 500   # amostra rápida
+```
+
 **Colab:** clone o repo, rode `pip install -e .` e os mesmos dois comandos acima; o treino usa a GPU
 automaticamente. Depois baixe `models/mobilenet_v2.pt` e os arquivos de `results/` para o repo local.
 
@@ -75,8 +97,8 @@ docker run -p 8080:8080 edgeml-cloud
 
 - [x] Proposta (entrega 20/11)
 - [x] Dataset (download, split) e script de treino
-- [ ] Treino completo da MobileNetV2
-- [ ] Quantização (INT8 dinâmica e estática)
+- [x] Treino completo da MobileNetV2
+- [x] Quantização (INT8 estática minmax e precisão mista) e avaliação ONNX
 - [x] Script de benchmark (host e containers de borda)
 - [ ] Benchmarks de borda com o modelo final
 - [ ] Deploy em nuvem + medições

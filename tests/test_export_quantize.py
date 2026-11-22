@@ -1,3 +1,4 @@
+import json
 import numpy as np
 import onnxruntime as ort
 import torch
@@ -41,7 +42,9 @@ def test_export_and_quantize(tmp_path):
         paths.append(p)
     st = static_int8(fp32, paths, exclude=[r"features\.0\."])
     assert st.stat().st_size < fp32.stat().st_size / 2
-    assert read_metadata(st)["variant"] == "int8_static"
+    meta = read_metadata(st)
+    assert meta["variant"] == "int8_static" and meta["calib_method"] == "minmax"
+    assert meta["calib_images"] == "4" and len(json.loads(meta["fp32_nodes"])) > 0
     assert _run(st, x).shape == (2, 5)
 
 

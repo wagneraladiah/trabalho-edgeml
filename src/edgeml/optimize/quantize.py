@@ -18,6 +18,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import tempfile
 from pathlib import Path
@@ -96,9 +97,10 @@ def _preprocess_model(model_path: Path) -> Path:
     return out
 
 
-def _copy_metadata(src: Path, dst: Path, variant: str) -> None:
+def _copy_metadata(src: Path, dst: Path, variant: str, extra: dict[str, str] | None = None) -> None:
     meta = {p.key: p.value for p in onnx.load(str(src)).metadata_props}
     meta["variant"] = variant
+    meta.update(extra or {})
     m = onnx.load(str(dst))
     write_metadata(m, meta)
     onnx.save(m, str(dst))
@@ -156,7 +158,11 @@ def static_int8(
         calibrate_method=CALIB_METHODS[calib_method],
         nodes_to_exclude=nodes_to_exclude,
     )
-    _copy_metadata(model_path, out_path, "int8_static")
+    _copy_metadata(model_path, out_path, "int8_static", {
+        "calib_method": calib_method,
+        "calib_images": str(len(calib_paths)),
+        "fp32_nodes": json.dumps(nodes_to_exclude),
+    })
     _report(model_path, out_path)
     return out_path
 
@@ -185,6 +191,7 @@ def main() -> None:
         help="limite de imagens para percentile/entropy (memória cresce com o número de imagens)",
     )
     ap.add_argument("--exclude", nargs="*", default=[], help="regex de nós mantidos em FP32 (estática)")
+    ap.add_argument("--out", help="caminho do modelo estático (padrão: <modelo>_int8_static.onnx)")
     ap.add_argument("--dynamic-conv", action="store_true", help="quantiza também as Conv na dinâmica")
     args = ap.parse_args()
 
@@ -196,6 +203,7 @@ def main() -> None:
         static_int8(
             args.model,
             calibration_paths(cfg, n),
+            out_path=args.out,
             calib_method=args.calib_method,
             image_size=cfg["dataset"].get("image_size", 224),
             exclude=args.exclude,
