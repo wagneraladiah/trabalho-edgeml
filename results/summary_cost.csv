@@ -1,2 +1,2 @@
 server_ms,billed_ms_per_request,usd_per_1000,usd_per_million,free_inferences_per_month,source
-9.811,100.0,0.00305,3.0500000000000003,1800000,"estimado (ORT nativo FP32, 1 thread, no notebook)"
+14.1165,100.0,0.00305,3.0500000000000003,1800000,medido (server_ms p50 da API)

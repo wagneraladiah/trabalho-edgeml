@@ -4,7 +4,7 @@
 
 **Aluno:** Wagner Aladiah Pacheco de Almeida · **Matrícula:** 2025109248
 
-> **Rascunho.** As seções marcadas com **[PENDENTE]** dependem das medições no iPhone 11 e da API publicada no Cloud Run. Os números do notebook servem como referência até lá. As tabelas vêm de `results/summary.md`, gerado por `python -m edgeml.analysis`.
+As tabelas vêm de `results/summary.md` e os gráficos de `results/figures/`, gerados por `python -m edgeml.analysis` a partir das medições em `results/`.
 
 ## 1. Introdução
 
@@ -12,11 +12,12 @@ Um produtor que fotografa uma folha doente no campo raramente tem uma conexão b
 
 Treinei uma MobileNetV2 para classificar 38 classes de folhas do PlantVillage, gerei três variantes (FP32, INT8 estática e INT8 com precisão mista) e as executei em dois lugares: num iPhone 11, dentro do Safari, com o ONNX Runtime Web; e numa API FastAPI no Google Cloud Run, que o próprio iPhone chama pela rede.
 
-Até aqui, os resultados mostram três coisas:
+Os resultados mostram quatro coisas:
 
 - A INT8 estática reduz o modelo de 9,06 MB para 2,64 MB (3,4×) e perde 0,52 p.p. de acurácia (99,64% → 99,13%).
 - Mantendo em FP32 as cinco ativações mais sensíveis, escolhidas por SQNR, a precisão mista recupera 0,32 p.p. (99,45%) com 3,37 MB.
-- No ONNX Runtime nativo, a INT8 fica 9% a 17% mais rápida que a FP32. No WebAssembly, ela fica cerca de duas vezes **mais lenta**. No navegador, a quantização reduz o tamanho, mas não a latência. **[PENDENTE: confirmar no iPhone.]**
+- No ONNX Runtime nativo, a INT8 fica 9% a 17% mais rápida que a FP32. No WebAssembly, ela fica **mais lenta**: 39% a 44% no iPhone e cerca de 2× no notebook. No navegador, a quantização reduz o tamanho, mas não a latência.
+- No iPhone, a inferência local (30 ms com a FP32 e 2 threads) responde 10× mais rápido que a nuvem no Wi-Fi (293 ms) e 12× mais rápido que no 4G (360 ms). Cerca de 95% do tempo da nuvem é rede.
 
 ## 2. Dataset e pré-processamento
 
@@ -98,9 +99,9 @@ O ganho aparece de uma vez entre k = 3 e k = 5, quando a projeção e a soma res
 
 ## 5. Ambientes de execução
 
-**Borda: iPhone 11.** Chip A13 Bionic (ARM64, 2 núcleos de desempenho e 4 de eficiência), 4 GB de RAM. Sem um Mac, não consigo compilar um app nativo para iOS, então a inferência roda numa página estática no Safari com o ONNX Runtime Web 1.31.1 (WebAssembly com SIMD). A página guarda modelos, runtime e imagens no cache de um service worker (cerca de 31 MB) e mede com o modo avião ligado. O servidor envia os cabeçalhos COOP/COEP, que liberam o multithread no WebAssembly. Testo dois perfis, 1 e 2 threads. **[PENDENTE: versão do iOS e confirmação de `crossOriginIsolated` no Safari.]**
+**Borda: iPhone 11.** Chip A13 Bionic (ARM64, 2 núcleos de desempenho e 4 de eficiência), 4 GB de RAM. Sem um Mac, não consigo compilar um app nativo para iOS, então a inferência roda numa página estática no Safari com o ONNX Runtime Web 1.31.1 (WebAssembly com SIMD). A página guarda modelos, runtime e imagens no cache de um service worker (cerca de 31 MB) e mede com o modo avião ligado. O servidor envia os cabeçalhos COOP/COEP, que liberam o multithread no WebAssembly. Testo dois perfis, 1 e 2 threads. As medições foram feitas no iOS 18.7, com o aparelho em modo avião. O multithread funcionou: a segunda thread cortou 23% a 26% da latência. O Safari informa 4 núcleos lógicos à página, e não os 6 do A13, para dificultar a identificação do aparelho.
 
-**Nuvem: Google Cloud Run.** Um container de 370 MB (Python 3.12, FastAPI, ONNX Runtime 1.32, sem PyTorch) serve a API `/predict` com o modelo FP32 e também a página da borda. Configuração: 1 vCPU, 1 GiB, escala a zero e faturamento por requisição. **[PENDENTE: região do deploy.]**
+**Nuvem: Google Cloud Run.** Um container de 370 MB (Python 3.12, FastAPI, ONNX Runtime 1.32, sem PyTorch) serve a API `/predict` com o modelo FP32 e também a página da borda. Configuração: 1 vCPU, 1 GiB, escala a zero, no máximo 2 instâncias e faturamento por requisição, na região `us-central1` (Iowa, EUA). O Cloud Run não expõe a cota de CPU ao container, então fixei o ONNX Runtime em 1 thread (`ORT_THREADS=1`) para ele não disputar a única vCPU.
 
 **Referência: notebook.** AMD Ryzen 5 5500U, que não tem as instruções VNNI para INT8. Medi nele o ONNX Runtime nativo, para obter o pico de RAM que o Safari não expõe, e a mesma página web no Chromium, para separar o efeito do WebAssembly do efeito do hardware.
 
@@ -124,48 +125,66 @@ A INT8 estática ocupa 3,4× menos que a FP32, e a mista, 2,7× menos. No ONNX R
 
 ### 6.3 Latência
 
-Notebook, mediana (p50) e percentil 95 da inferência por imagem, em ms:
+Mediana (p50) e percentil 95 da inferência por imagem, em ms, 200 medidas por caso:
 
 | Ambiente | Variante | 1 thread p50 | 1 thread p95 | 2 threads p50 | 2 threads p95 |
 |---|---|---|---|---|---|
+| **iPhone 11 · Safari WASM** | FP32 | **35,2** | 35,9 | **26,1** | 29,8 |
+| **iPhone 11 · Safari WASM** | INT8 estática | 48,8 | 49,9 | 37,7 | 38,1 |
+| **iPhone 11 · Safari WASM** | INT8 mista | 50,3 | 52,2 | 37,9 | 38,5 |
 | ORT nativo | FP32 | 8,5 | 10,0 | 5,4 | 5,9 |
 | ORT nativo | INT8 estática | 7,7 | 7,9 | 4,5 | 4,6 |
 | ORT nativo | INT8 mista | 8,0 | 8,2 | 5,2 | 5,4 |
 | Chromium WASM | FP32 | 33,4 | 34,7 | 19,2 | 20,5 |
 | Chromium WASM | INT8 estática | 66,4 | 68,0 | 35,0 | 36,0 |
 | Chromium WASM | INT8 mista | 66,7 | 68,2 | 36,3 | 37,2 |
-| **iPhone 11 · Safari WASM** | FP32 / INT8 estática / INT8 mista | **[PENDENTE]** | | | |
 
 ![Latência na borda](../results/figures/latency_edge.png)
 
-Três observações sobre o notebook:
+Quatro observações:
 
-- **O WebAssembly custa caro.** A mesma FP32 leva 33,4 ms no WASM e 8,5 ms no nativo, quatro vezes mais.
+- **No iPhone, a INT8 é mais lenta que a FP32.** A INT8 estática leva 39% mais tempo com 1 thread (48,8 contra 35,2 ms) e 44% mais com 2 (37,7 contra 26,1 ms). A mista fica praticamente igual à estática. O mesmo acontece no Chromium do notebook, com uma penalidade ainda maior (cerca de 2×). Minha explicação é que os kernels INT8 do ONNX Runtime Web não contam com instruções de produto escalar de 8 bits no WebAssembly SIMD, enquanto os kernels FP32 estão bem otimizados para SIMD de 128 bits. O custo de quantizar e desquantizar as ativações supera a economia na aritmética. Não isolei essa causa com um profiler; ela é a explicação mais provável, e não um fato medido.
+- **O WebAssembly custa caro.** No notebook, a mesma FP32 leva 33,4 ms no WASM e 8,5 ms no ORT nativo, quatro vezes mais.
 - **No nativo, a INT8 ajuda pouco.** Ela fica 9% mais rápida com 1 thread e 17% com 2. O Ryzen 5500U não tem VNNI, e eu esperava um ganho pequeno.
-- **No WASM, a INT8 fica 2× mais lenta que a FP32.** Minha hipótese é que os kernels INT8 do ONNX Runtime Web não têm instruções de produto escalar de 8 bits no WebAssembly SIMD, enquanto os kernels FP32 são bem otimizados para SIMD de 128 bits. O custo de quantizar e desquantizar as ativações supera a economia na aritmética. **[PENDENTE: verificar no iPhone se o padrão se repete no ARM.]**
+- **O iPhone e o notebook empatam com 1 thread** na FP32 (35,2 e 33,4 ms), mas o notebook escala melhor com 2 threads: a segunda thread corta 23% a 26% da latência no iPhone, 42% a 47% no WASM do notebook e 35% a 42% no nativo.
 
-O pré-processamento leva 2,5 ms no WASM e 1,4 ms no nativo, pouco perto da inferência. A segunda thread corta 42% a 47% da latência no WASM e 35% a 42% no nativo.
+O pré-processamento (decodificar o JPEG, recortar e normalizar) leva 3,1 a 3,7 ms no iPhone e 2,5 ms no notebook, pouco perto da inferência.
 
 ![Acurácia × latência](../results/figures/accuracy_vs_latency.png)
 
-**[PENDENTE: borda × nuvem medidas no iPhone, no Wi-Fi e no 4G, gráfico `edge_vs_cloud.png`.]**
+### 6.4 Borda × nuvem, medido no iPhone
 
-### 6.4 Custo
+A mesma página enviou as mesmas 57 imagens à API, 20 vezes de aquecimento e 200 medidas por rede, primeiro no Wi-Fi de casa e depois no 4G. O tempo de servidor vem da própria API, e a rede é a diferença.
+
+| Caso | Total p50 (ms) | Total p95 (ms) | Servidor p50 (ms) | Rede p50 (ms) |
+|---|---|---|---|---|
+| Borda · FP32 · 2 threads | **29,7** | 33,3 | – | – |
+| Borda · INT8 estática · 2 threads | 41,3 | 42,0 | – | – |
+| Borda · INT8 mista · 2 threads | 41,6 | 43,0 | – | – |
+| Nuvem · Wi-Fi | 293 | 410 | 14,6 | 278 |
+| Nuvem · 4G | 360 | 391 | 13,6 | 346 |
+
+![Borda × nuvem](../results/figures/edge_vs_cloud.png)
+
+- **A borda vence com folga.** A FP32 com 2 threads responde em 29,7 ms, 10× mais rápido que a nuvem no Wi-Fi e 12× mais rápido que no 4G. Mesmo o pior caso da borda (INT8 mista com 1 thread, 53,5 ms) fica 5,5× abaixo da nuvem no Wi-Fi.
+- **A rede domina o tempo da nuvem.** O servidor gasta 14 ms (pré-processamento e inferência numa vCPU); a rede leva 278 ms no Wi-Fi e 346 ms no 4G, 95% e 96% do total. Uma região mais próxima, como São Paulo, reduziria esse tempo, mas não o zeraria.
+- **A borda varia menos.** O p95 da borda fica a até 4 ms do p50. Na nuvem, o p95 do Wi-Fi chegou a 410 ms, 117 ms acima do p50.
+- O serviço já estava ativo durante as medições, então elas não incluem a partida a frio do Cloud Run: depois de um período ocioso, a primeira requisição também espera o container subir e carregar o modelo. Não medi esse tempo.
+
+### 6.5 Custo
 
 No Cloud Run com faturamento por requisição, cobra-se o tempo de instância ativa arredondado para cima em múltiplos de 100 ms, além de uma taxa por requisição. Com 1 vCPU e 1 GiB, a preços da região us-central1 (US$ 0,000024 por vCPU-segundo, US$ 0,0000025 por GiB-segundo e US$ 0,40 por milhão de requisições):
 
-- Uma inferência leva cerca de 10 ms no servidor (estimativa a partir do ORT nativo FP32 com 1 thread), mas o Cloud Run fatura 100 ms. O arredondamento domina o custo.
+- Uma inferência leva 14 ms no servidor (mediana medida nas 400 requisições do iPhone), mas o Cloud Run fatura 100 ms. O arredondamento domina o custo.
 - **US$ 0,0031 por 1.000 inferências** (US$ 3,05 por milhão), sem a camada gratuita.
 - A camada gratuita mensal (180 mil vCPU-segundos) cobre cerca de **1,8 milhão de inferências por mês**.
 - Na borda, o custo marginal é zero, porque o celular já pertence ao usuário. O custo de distribuição é baixar uma vez a página e o modelo: 2,6 MB a 9,1 MB de modelo mais 15 MB do runtime WASM.
-
-**[PENDENTE: recalcular com o tempo de servidor medido e os preços da região do deploy.]**
 
 ## 7. Borda × nuvem
 
 | Critério | Borda (iPhone, navegador) | Nuvem (Cloud Run) |
 |---|---|---|
-| Latência fim a fim | **[PENDENTE]** | **[PENDENTE]** (Wi-Fi e 4G) |
+| Latência fim a fim (p50) | 30 ms (FP32) a 54 ms (INT8 mista, 1 thread) | 293 ms (Wi-Fi) e 360 ms (4G) |
 | Funciona sem rede | Sim, depois do primeiro acesso | Não |
 | Privacidade | A foto não sai do aparelho | A foto trafega e é processada no servidor |
 | Custo por inferência | Zero (aparelho do usuário) | ~US$ 0,003 por 1.000; grátis até ~1,8 milhão por mês |
@@ -180,17 +199,18 @@ No Cloud Run com faturamento por requisição, cobra-se o tempo de instância at
 - **Memória medida no notebook.** O Safari não expõe a memória da página.
 - **Calibração por histograma limitada a 100 imagens** por falta de memória, contra 501 no minmax.
 - **Amostra de 57 imagens na página web.** A acurácia das variantes vem do teste completo, no Python. A página confere apenas que as predições coincidem.
-- **Um único aparelho e uma única rede de cada tipo.** **[PENDENTE: operadora e condições do 4G.]**
+- **Um único aparelho e uma sessão de cada rede.** Medi o Wi-Fi e o 4G uma vez cada, no mesmo dia e no mesmo lugar. A latência do 4G muda com o sinal, a operadora e o horário.
+- **Servidor longe do usuário.** A API roda em `us-central1`, nos EUA. Isso representa o caso de uma API barata na região padrão, mas uma região no Brasil daria uma latência de rede menor.
 
 ## 9. Conclusão
 
-**[PENDENTE: fechar com os resultados do iPhone e da nuvem.]**
+Para um classificador de folhas usado no campo, a borda é a escolha certa. No iPhone 11, a MobileNetV2 responde em 30 a 54 ms sem rede, enquanto a mesma inferência na nuvem leva 293 ms no Wi-Fi e 360 ms no 4G, quase tudo gasto na rede. A borda ainda funciona offline, mantém a foto no aparelho e não custa nada por inferência. A nuvem ganha em atualizar o modelo para todos de uma vez e custa pouco: cerca de US$ 0,003 por 1.000 inferências, com 1,8 milhão por mês na camada gratuita.
 
-Conclusões parciais:
+Sobre a quantização:
 
-- A quantização INT8 estática reduziu o modelo em 3,4× e custou 0,52 p.p. de acurácia. A precisão mista guiada por SQNR cortou essa perda para 0,20 p.p., mantendo 9 dos nós em FP32.
+- A INT8 estática reduziu o modelo em 3,4× e custou 0,52 p.p. de acurácia. A precisão mista guiada por SQNR cortou essa perda para 0,20 p.p., mantendo 9 nós em FP32.
 - A escolha da arquitetura pesou mais que a técnica de quantização: a MobileNetV3-Small não sobreviveu à INT8, e a MobileNetV2 perdeu menos de 1 p.p. com qualquer método de calibração testado.
-- Num navegador, o ganho da INT8 é de tamanho e de memória, não de velocidade.
+- No navegador, o ganho da INT8 é de tamanho e de memória, não de velocidade: no iPhone ela ficou 39% a 44% mais lenta que a FP32. Para este caso, eu publicaria a **FP32** na página web. Os 9 MB cabem num celular, e ela é a mais rápida e a mais precisa. A INT8 faz sentido quando o download pesa, como numa conexão ruim no campo, ou num runtime nativo que tenha kernels INT8 rápidos.
 
 **Trabalhos futuros:** quantização durante o treino (QAT), poda, destilação e um app nativo que use os aceleradores do A13.
 

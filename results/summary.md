@@ -32,6 +32,12 @@ Gerado por `python -m edgeml.analysis`. Não editar à mão.
 
 | Ambiente | Variante | Threads | n | Pré p50 | Inferência p50 | Inferência p95 | Total p50 |
 |---|---|---|---|---|---|---|---|
+| iPhone 11 · Safari WASM | FP32 | 1 | 200 | 3.1 | 35.2 | 35.9 | 38.4 |
+| iPhone 11 · Safari WASM | INT8 estática | 1 | 200 | 3.1 | 48.8 | 49.9 | 51.9 |
+| iPhone 11 · Safari WASM | INT8 mista | 1 | 200 | 3.1 | 50.3 | 52.2 | 53.5 |
+| iPhone 11 · Safari WASM | FP32 | 2 | 200 | 3.6 | 26.1 | 29.8 | 29.7 |
+| iPhone 11 · Safari WASM | INT8 estática | 2 | 200 | 3.6 | 37.7 | 38.1 | 41.3 |
+| iPhone 11 · Safari WASM | INT8 mista | 2 | 200 | 3.7 | 37.9 | 38.5 | 41.6 |
 | Notebook · Chromium WASM | FP32 | 1 | 200 | 2.5 | 33.4 | 34.7 | 35.9 |
 | Notebook · Chromium WASM | INT8 estática | 1 | 200 | 2.5 | 66.4 | 68.0 | 68.9 |
 | Notebook · Chromium WASM | INT8 mista | 1 | 200 | 2.5 | 66.7 | 68.2 | 69.3 |
@@ -45,11 +51,16 @@ Gerado por `python -m edgeml.analysis`. Não editar à mão.
 | Notebook · ORT nativo | INT8 estática | 2 | 200 | 1.4 | 4.5 | 4.6 | 5.9 |
 | Notebook · ORT nativo | INT8 mista | 2 | 200 | 1.4 | 5.2 | 5.4 | 6.5 |
 
-_Nuvem: ainda sem medições do iPhone (depende do deploy no Cloud Run)._
+## Nuvem medida no iPhone (ms)
+
+| Rede | n | Total p50 | Total p95 | Servidor p50 | Rede p50 |
+|---|---|---|---|---|---|
+| wifi | 200 | 293 | 410 | 14.6 | 278 |
+| 4g | 200 | 360 | 391 | 13.6 | 346 |
 
 ## Custo na nuvem (Cloud Run, faturamento por requisição)
 
-Tempo no servidor: 9.8 ms, estimado (ORT nativo FP32, 1 thread, no notebook). Faturado como 100 ms por requisição (arredondamento de 100 ms), 1 vCPU e 1 GiB, preços de us-central1.
+Tempo no servidor: 14.1 ms, medido (server_ms p50 da API). Faturado como 100 ms por requisição (arredondamento de 100 ms), 1 vCPU e 1 GiB, preços de us-central1.
 
 - **US$ 0.0031 por 1.000 inferências** (US$ 3.05 por milhão), sem a camada gratuita.
 - A camada gratuita cobre cerca de **1.800.000 inferências por mês**.
@@ -60,4 +71,5 @@ Tempo no servidor: 9.8 ms, estimado (ORT nativo FP32, 1 thread, no notebook). Fa
 - `figures/accuracy_vs_size.png`
 - `figures/latency_edge.png`
 - `figures/accuracy_vs_latency.png`
+- `figures/edge_vs_cloud.png`
 - `figures/sensitivity.png`

@@ -415,6 +415,7 @@ def main() -> None:
             "Inferência p95": lambda r: _f(r["inf_p95_ms"]), "Total p50": lambda r: _f(r["total_p50_ms"]),
         }), ""]
         if not cloud.empty:
+            cloud = cloud.sort_values("network", key=lambda c: c.map({"wifi": 0, "4g": 1}).fillna(2))
             md += ["## Nuvem medida no iPhone (ms)", "", _md(cloud, {
                 "Rede": lambda r: r["network"], "n": lambda r: str(int(r["n"])),
                 "Total p50": lambda r: _f(r["total_p50_ms"], 0), "Total p95": lambda r: _f(r["total_p95_ms"], 0),
