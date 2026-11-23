@@ -156,4 +156,4 @@ servidor pelo ORT nativo.
 - [x] Medições no iPhone (borda offline, nuvem no Wi-Fi e no 4G)
 - [x] Script de análise (tabelas, gráficos, custo)
 - [x] Relatório final (docs/relatorio.md e .pdf)
-- [ ] Slides (apresentação 09/12)
+- [x] Slides (docs/apresentacao.pptx, gerados por scripts/build_slides.js)

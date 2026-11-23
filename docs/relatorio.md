@@ -16,7 +16,7 @@ Os resultados mostram quatro coisas:
 
 - A INT8 estática reduz o modelo de 9,06 MB para 2,64 MB (3,4×) e perde 0,52 p.p. de acurácia (99,64% → 99,13%).
 - Mantendo em FP32 as cinco ativações mais sensíveis, escolhidas por SQNR, a precisão mista recupera 0,32 p.p. (99,45%) com 3,37 MB.
-- No ONNX Runtime nativo, a INT8 fica 9% a 17% mais rápida que a FP32. No WebAssembly, ela fica **mais lenta**: 39% a 44% no iPhone e cerca de 2× no notebook. No navegador, a quantização reduz o tamanho, mas não a latência.
+- No ONNX Runtime nativo, a INT8 fica 9% a 17% mais rápida que a FP32. No WebAssembly, ela fica **mais lenta**: 38% a 44% no iPhone e cerca de 2× no notebook. No navegador, a quantização reduz o tamanho, mas não a latência.
 - No iPhone, a inferência local (30 ms com a FP32 e 2 threads) responde 10× mais rápido que a nuvem no Wi-Fi (293 ms) e 12× mais rápido que no 4G (360 ms). Cerca de 95% do tempo da nuvem é rede.
 
 ## 2. Dataset e pré-processamento
@@ -143,7 +143,7 @@ Mediana (p50) e percentil 95 da inferência por imagem, em ms, 200 medidas por c
 
 Quatro observações:
 
-- **No iPhone, a INT8 é mais lenta que a FP32.** A INT8 estática leva 39% mais tempo com 1 thread (48,8 contra 35,2 ms) e 44% mais com 2 (37,7 contra 26,1 ms). A mista fica praticamente igual à estática. O mesmo acontece no Chromium do notebook, com uma penalidade ainda maior (cerca de 2×). Minha explicação é que os kernels INT8 do ONNX Runtime Web não contam com instruções de produto escalar de 8 bits no WebAssembly SIMD, enquanto os kernels FP32 estão bem otimizados para SIMD de 128 bits. O custo de quantizar e desquantizar as ativações supera a economia na aritmética. Não isolei essa causa com um profiler; ela é a explicação mais provável, e não um fato medido.
+- **No iPhone, a INT8 é mais lenta que a FP32.** A INT8 estática leva 38% mais tempo com 1 thread (48,8 contra 35,2 ms) e 44% mais com 2 (37,7 contra 26,1 ms). A mista fica praticamente igual à estática. O mesmo acontece no Chromium do notebook, com uma penalidade ainda maior (cerca de 2×). Minha explicação é que os kernels INT8 do ONNX Runtime Web não contam com instruções de produto escalar de 8 bits no WebAssembly SIMD, enquanto os kernels FP32 estão bem otimizados para SIMD de 128 bits. O custo de quantizar e desquantizar as ativações supera a economia na aritmética. Não isolei essa causa com um profiler; ela é a explicação mais provável, e não um fato medido.
 - **O WebAssembly custa caro.** No notebook, a mesma FP32 leva 33,4 ms no WASM e 8,5 ms no ORT nativo, quatro vezes mais.
 - **No nativo, a INT8 ajuda pouco.** Ela fica 9% mais rápida com 1 thread e 17% com 2. O Ryzen 5500U não tem VNNI, e eu esperava um ganho pequeno.
 - **O iPhone e o notebook empatam com 1 thread** na FP32 (35,2 e 33,4 ms), mas o notebook escala melhor com 2 threads: a segunda thread corta 23% a 26% da latência no iPhone, 42% a 47% no WASM do notebook e 35% a 42% no nativo.
@@ -210,7 +210,7 @@ Sobre a quantização:
 
 - A INT8 estática reduziu o modelo em 3,4× e custou 0,52 p.p. de acurácia. A precisão mista guiada por SQNR cortou essa perda para 0,20 p.p., mantendo 9 nós em FP32.
 - A escolha da arquitetura pesou mais que a técnica de quantização: a MobileNetV3-Small não sobreviveu à INT8, e a MobileNetV2 perdeu menos de 1 p.p. com qualquer método de calibração testado.
-- No navegador, o ganho da INT8 é de tamanho e de memória, não de velocidade: no iPhone ela ficou 39% a 44% mais lenta que a FP32. Para este caso, eu publicaria a **FP32** na página web. Os 9 MB cabem num celular, e ela é a mais rápida e a mais precisa. A INT8 faz sentido quando o download pesa, como numa conexão ruim no campo, ou num runtime nativo que tenha kernels INT8 rápidos.
+- No navegador, o ganho da INT8 é de tamanho e de memória, não de velocidade: no iPhone ela ficou 38% a 44% mais lenta que a FP32. Para este caso, eu publicaria a **FP32** na página web. Os 9 MB cabem num celular, e ela é a mais rápida e a mais precisa. A INT8 faz sentido quando o download pesa, como numa conexão ruim no campo, ou num runtime nativo que tenha kernels INT8 rápidos.
 
 **Trabalhos futuros:** quantização durante o treino (QAT), poda, destilação e um app nativo que use os aceleradores do A13.
 
