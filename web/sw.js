@@ -32,9 +32,29 @@ self.addEventListener("message", (e) => {
   })());
 });
 
+// Página e código: rede primeiro (pega atualizações), cache se estiver offline.
+// Modelos, runtime e imagens: cache primeiro (são grandes e não mudam).
+const NETWORK_FIRST = /\/(index\.html|app\.js|sw\.js|manifest\.json)?$/;
+
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  const url = new URL(e.request.url);
+  if (url.origin !== location.origin) return;
+  const networkFirst = e.request.mode === "navigate" || NETWORK_FIRST.test(url.pathname);
   e.respondWith((async () => {
+    if (networkFirst) {
+      try {
+        // pela URL: um Request de navegação não aceita RequestInit
+        const res = await fetch(url.href, { cache: "no-store" });
+        if (res.ok) {
+          const cache = await caches.open(CACHE);
+          await cache.put(e.request.mode === "navigate" ? "./" : url.pathname.replace(/^\//, ""), res.clone());
+        }
+        return res;
+      } catch {
+        // offline: cai para o cache
+      }
+    }
     const hit = await caches.match(e.request, { ignoreSearch: true });
     return hit || fetch(e.request);
   })());

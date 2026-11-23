@@ -79,6 +79,13 @@ async def isolation_headers(request, call_next):
     resp.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     resp.headers["Cross-Origin-Embedder-Policy"] = "require-corp"
     resp.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
+    # página e código sempre revalidados (o Safari reaproveitava um app.js antigo);
+    # modelos, WASM e imagens não mudam entre versões
+    path = request.url.path
+    if path.startswith(("/models/", "/vendor/", "/data/img_")):
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+    elif request.method == "GET" and not path.startswith(("/predict", "/health")):
+        resp.headers["Cache-Control"] = "no-cache"
     return resp
 
 

@@ -233,13 +233,27 @@ function toCsv(rows, fields) {
   return [fields.join(","), ...rows.map((r) => fields.map((f) => esc(r[f])).join(","))].join("\n") + "\n";
 }
 
-function download(name, text) {
+async function download(name, text) {
+  // iOS: folha de compartilhamento (Salvar em Arquivos, e-mail, Drive...). O link
+  // <a download> com blob falha no Safari se a URL for revogada antes de o
+  // usuário confirmar o "Baixar", então ele fica só como alternativa.
+  const file = new File([text], name, { type: "text/csv" });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: name });
+      return log(`CSV compartilhado: ${name}`);
+    } catch (e) {
+      if (e.name === "AbortError") return;
+      log(`compartilhar falhou (${e.message}); tentando download`);
+    }
+  }
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  a.href = URL.createObjectURL(file);
   a.download = name;
   document.body.appendChild(a);
   a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 120000);
+  log(`CSV gerado: ${name}`);
 }
 
 const stamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");

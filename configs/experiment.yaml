@@ -38,6 +38,8 @@ edge:
 # conferidos em https://cloud.google.com/run/pricing em 22/11/2026. Outras regiões
 # (ex.: southamerica-east1) são mais caras; atualizar se o deploy for nelas.
 cloud:
+  url: https://edgeml-122860477492.us-central1.run.app
+  region: us-central1
   networks: [wifi, 4g]
   vcpu: 1
   memory_gib: 1

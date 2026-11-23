@@ -45,6 +45,7 @@ def test_health_and_page_headers(client):
     assert page.headers["cross-origin-opener-policy"] == "same-origin"
     assert page.headers["cross-origin-embedder-policy"] == "require-corp"
     assert client.get("/x.wasm").headers["content-type"] == "application/wasm"
+    assert page.headers["cache-control"] == "no-cache"
 
 
 def test_predict_matches_local_onnx(client, tmp_path):

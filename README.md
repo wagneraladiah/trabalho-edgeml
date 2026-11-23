@@ -125,8 +125,11 @@ gcloud auth configure-docker $REGION-docker.pkg.dev
 IMG=$REGION-docker.pkg.dev/$PROJECT/edgeml/cloud:latest
 docker build -f cloud/Dockerfile -t $IMG . && docker push $IMG
 gcloud run deploy edgeml --image $IMG --region $REGION --cpu 1 --memory 1Gi \
-  --min-instances 0 --max-instances 2 --allow-unauthenticated
+  --min-instances 0 --max-instances 2 --allow-unauthenticated --set-env-vars ORT_THREADS=1
 ```
+
+`ORT_THREADS=1` é necessário: o Cloud Run não expõe a cota de 1 vCPU no cgroup e a API usaria 2 threads.
+Publicado em https://edgeml-122860477492.us-central1.run.app (projeto `edgeml-130711`).
 
 ## Análise e relatório
 
@@ -149,6 +152,8 @@ servidor pelo ORT nativo.
 - [x] Script de benchmark (host e containers de borda)
 - [x] Benchmarks de referência no notebook (ORT nativo e Chromium WASM)
 - [x] Página de borda (ONNX Runtime Web) e API de nuvem (testadas localmente)
-- [ ] Deploy no Cloud Run + medições no iPhone (Wi-Fi e 4G)
+- [x] Deploy no Cloud Run (us-central1)
+- [x] Medições no iPhone (borda offline, nuvem no Wi-Fi e no 4G)
 - [x] Script de análise (tabelas, gráficos, custo)
-- [ ] Relatório final (rascunho pronto; faltam iPhone e nuvem) e slides (apresentação 09/12)
+- [x] Relatório final (docs/relatorio.md e .pdf)
+- [ ] Slides (apresentação 09/12)
